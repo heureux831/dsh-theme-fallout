@@ -65,10 +65,7 @@ dsh web --patch ./cordis.yml
 ## 文件结构
 
 ```
-client.js        插件主体（apply / inject / Config）
-tokens.js        --dsw-alias-* / --dsw-specific-* token 覆盖
-styles/fallout.js  Pip-Boy CRT 外观样式表（CSS 字符串）
-styles/shiki.js    Fallout 语法高亮调色板（CSS 字符串）
+client.js        自包含插件（token 与 CSS 均已内联；apply / inject）
 cordis.yml       供 dsh web 使用的 patch overlay 示例
 ```
 

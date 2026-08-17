@@ -10,9 +10,7 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "client.js",
-    "tokens.js",
-    "styles"
+    "client.js"
   ],
   "dsh": {
     "client": {

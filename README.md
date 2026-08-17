@@ -65,10 +65,7 @@ Remove the row (or drop the `--patch`), stop the plugin, and the host returns to
 ## Files
 
 ```
-client.js        plugin body (apply / inject / Config)
-tokens.js        --dsw-alias-* / --dsw-specific-* token overrides
-styles/fallout.js  Pip-Boy CRT chrome sheet (CSS string)
-styles/shiki.js    Fallout syntax-highlight palette (CSS string)
+client.js        self-contained plugin (tokens + CSS inlined; apply / inject)
 cordis.yml       sample patch overlay for dsh web
 ```
 
