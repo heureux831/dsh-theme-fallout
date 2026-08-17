@@ -1,14 +1,14 @@
 /**
  * dsh-theme-fallout — Fallout (Pip-Boy) CRT theme for the DeepSeek Harness web GUI.
  *
- * Self-contained Cordis client plugin, extracted from the built-in Fallout
- * theme of @deepseek-ai/dsh-client-ui-theme. No build step and no relative
- * imports: the loader serves /plugins/<id>/client.js as a single module, so
- * the token palette and both CSS sheets are inlined here and every load path
- * works — static mount through `dsh web --patch ./cordis.yml`, or dynamic
- * loading through the in-session Cordis tools.
+ * Self-contained Cordis client bundle, extracted from the built-in Fallout
+ * theme of @deepseek-ai/dsh-client-ui-theme. Written in the loader's client
+ * bundle contract — a factory handed to `window.__ModuleLoader__.load` — with
+ * the token palette and both CSS sheets inlined, so no build step and no
+ * relative imports are needed: the loader serves /plugins/<id>/client.js as a
+ * single module that registers itself on load.
  *
- * On mount (apply) the plugin:
+ * On activation (apply) the plugin:
  *  1. Registers the `fallout` theme in the host theme registry (skipped when
  *     the host already ships the built-in Fallout theme, e.g. an older DSH).
  *  2. Injects the Pip-Boy chrome sheet and the Fallout shiki palette.
@@ -18,107 +18,113 @@
  * unregisters the theme, removes the sheets, and restores the previous
  * theme preference.
  */
+window.__ModuleLoader__.load({
+  id: 'dsh-theme-fallout',
+  factory: (require) => {
+    var module = { exports: {} }
+    var exports = module.exports
+    Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' })
 
-const PHOSPHOR_GREEN = '#5dff6e'
-const PHOSPHOR_TEXT = '#8dffab'
-const FALLOUT_AMBER = '#ffb84d'
-const FALLOUT_RED = '#ff6b5e'
+    const PHOSPHOR_GREEN = '#5dff6e'
+    const PHOSPHOR_TEXT = '#8dffab'
+    const FALLOUT_AMBER = '#ffb84d'
+    const FALLOUT_RED = '#ff6b5e'
 
-/** Alias-token overrides applied as inline variables on body for the Fallout theme. */
-const FALLOUT_TOKENS = Object.freeze({
-  '--dsw-alias-bg-base': '#04120a',
-  '--dsw-alias-bg-layer-1': '#07190d',
-  '--dsw-alias-bg-layer-2': '#0a2113',
-  '--dsw-alias-bg-layer-3': '#0d2918',
-  '--dsw-alias-bg-mask-1': 'rgba(0, 0, 0, 0.5)',
-  '--dsw-alias-bg-mask-2': 'rgba(0, 0, 0, 0.2)',
-  '--dsw-alias-bg-mask-3': 'rgba(0, 0, 0, 0.48)',
-  '--dsw-alias-bg-mask-drop': 'rgba(2, 10, 5, 0.7)',
-  '--dsw-alias-bg-mask-photo': 'rgba(0, 0, 0, 0.88)',
-  '--dsw-alias-bg-module-platform': '#0a2113',
-  '--dsw-alias-bg-multi-select': '#07190d',
-  '--dsw-alias-bg-overlay': '#12351f',
-  '--dsw-alias-bg-skeleton': 'rgba(141, 255, 171, 0.08)',
-  '--dsw-alias-border-inverted': 'rgba(141, 255, 171, 0.06)',
-  '--dsw-alias-border-inverted2': 'rgba(141, 255, 171, 0.08)',
-  '--dsw-alias-border-l1': 'rgba(87, 201, 124, 0.14)',
-  '--dsw-alias-border-l2': 'rgba(87, 201, 124, 0.22)',
-  '--dsw-alias-border-l2-darkmode-thin': 'rgba(87, 201, 124, 0.14)',
-  '--dsw-alias-border-l3': 'rgba(87, 201, 124, 0.3)',
-  '--dsw-alias-border-l4': 'rgba(87, 201, 124, 0.38)',
-  '--dsw-alias-brand-primary': PHOSPHOR_TEXT,
-  '--dsw-alias-brand-primary-invert': '#04120a',
-  '--dsw-alias-brand-primary-new-colorprimary-new-color': PHOSPHOR_GREEN,
-  '--dsw-alias-brand-text': PHOSPHOR_TEXT,
-  '--dsw-alias-button-contrast-fill': '#04120a',
-  '--dsw-alias-button-elevated-fill': '#12351f',
-  '--dsw-alias-button-floating-fill': '#0a2113',
-  '--dsw-alias-button-floating-hover': '#0d2918',
-  '--dsw-alias-button-ghost-active-border': '#3a9b5c',
-  '--dsw-alias-button-ghost-active-fill': '#12351f',
-  '--dsw-alias-button-ghost-active-hover': '#0d2918',
-  '--dsw-alias-button-info-fill': PHOSPHOR_GREEN,
-  '--dsw-alias-button-info-hover': '#57c97c',
-  '--dsw-alias-button-primary-dimmed': '#12351f',
-  '--dsw-alias-button-primary-fill': PHOSPHOR_GREEN,
-  '--dsw-alias-button-primary-hover': '#7dffa3',
-  '--dsw-alias-button-tool-bar-fill': 'rgba(37, 107, 63, 0.5)',
-  '--dsw-alias-button-tool-bar-fill-invisible': 'rgba(4, 18, 10, 0.36)',
-  '--dsw-alias-button-tool-bar-hover': 'rgba(37, 107, 63, 0.6)',
-  '--dsw-alias-interactive-bg-active': 'rgba(141, 255, 171, 0.14)',
-  '--dsw-alias-interactive-bg-hover': 'rgba(141, 255, 171, 0.08)',
-  '--dsw-alias-interactive-bg-hover-accent': 'rgba(141, 255, 171, 0.22)',
-  '--dsw-alias-interactive-bg-hover-danger': 'rgba(255, 107, 94, 0.15)',
-  '--dsw-alias-interactive-bg-hover-solid': '#0d2918',
-  '--dsw-alias-label-caption': '#3a9b5c',
-  '--dsw-alias-label-dimmed': '#256b3f',
-  '--dsw-alias-label-primary': PHOSPHOR_TEXT,
-  '--dsw-alias-label-primary-bluish': PHOSPHOR_TEXT,
-  '--dsw-alias-label-primary-dimmed': '#57c97c',
-  '--dsw-alias-label-primary-foreground': '#04120a',
-  '--dsw-alias-label-primary-inverted': '#04120a',
-  '--dsw-alias-label-secondary': '#57c97c',
-  '--dsw-alias-label-tertiary': '#3a9b5c',
-  '--dsw-alias-markdown-citation': '#0d2918',
-  '--dsw-alias-markdown-code-block': '#06150c',
-  '--dsw-alias-markdown-code-block-banner': '#07190d',
-  '--dsw-alias-markdown-code-segment-selected': '#0d2918',
-  '--dsw-alias-markdown-code-segment-unselected': '#06150c',
-  '--dsw-alias-markdown-inline-code': '#0d2918',
-  '--dsw-alias-markdown-placeholder': '#12351f',
-  '--dsw-alias-markdown-tag': '#0d2918',
-  '--dsw-alias-scrollbar-bg-l1': '#12351f',
-  '--dsw-alias-scrollbar-bg-l2': '#1a4a2c',
-  '--dsw-alias-scrollbar-hover-l1': '#1a4a2c',
-  '--dsw-alias-scrollbar-hover-l2': '#256b3f',
-  '--dsw-alias-state-business-primary': PHOSPHOR_GREEN,
-  '--dsw-alias-state-business-tertiary': '#0d2918',
-  '--dsw-alias-state-error-primary': FALLOUT_RED,
-  '--dsw-alias-state-error-secondary': FALLOUT_RED,
-  '--dsw-alias-state-success-primary': PHOSPHOR_GREEN,
-  '--dsw-alias-state-success-secondary': '#57c97c',
-  '--dsw-alias-state-success-tertiary': '#0d2918',
-  '--dsw-alias-state-warn-label': FALLOUT_AMBER,
-  '--dsw-alias-state-warn-primary': FALLOUT_AMBER,
-  '--dsw-alias-state-warn-secondary': FALLOUT_AMBER,
-  '--dsw-alias-state-warn-tertiary': '#1f1806',
-  '--dsw-alias-toast-bg': '#12351f',
-  '--dsw-alias-tooltip-bg': '#0d2918',
-  '--dsw-specific-bubble': '#07190d',
-  '--dsw-specific-bubble-highlight': '#0d2918',
-  '--dsw-specific-input-major': '#07190d',
-  '--dsw-specific-login-input': '#0a2113',
-  '--dsw-specific-menu': '#0d2918',
-  '--dsw-specific-selector': '#0a2113',
-  '--dsw-specific-sidebar-fill': '#06150c',
-  '--dsw-specific-sidebar-nav-item-active': '#12351f',
-  '--dsw-specific-sidebar-nav-item-active-accent': '#0d2918',
-  '--dsw-specific-sidebar-nav-item-hover': '#0a2113',
-  '--dsw-specific-tip': '#12351f',
-})
+    /** Alias-token overrides applied as inline variables on body for the Fallout theme. */
+    const FALLOUT_TOKENS = Object.freeze({
+      '--dsw-alias-bg-base': '#04120a',
+      '--dsw-alias-bg-layer-1': '#07190d',
+      '--dsw-alias-bg-layer-2': '#0a2113',
+      '--dsw-alias-bg-layer-3': '#0d2918',
+      '--dsw-alias-bg-mask-1': 'rgba(0, 0, 0, 0.5)',
+      '--dsw-alias-bg-mask-2': 'rgba(0, 0, 0, 0.2)',
+      '--dsw-alias-bg-mask-3': 'rgba(0, 0, 0, 0.48)',
+      '--dsw-alias-bg-mask-drop': 'rgba(2, 10, 5, 0.7)',
+      '--dsw-alias-bg-mask-photo': 'rgba(0, 0, 0, 0.88)',
+      '--dsw-alias-bg-module-platform': '#0a2113',
+      '--dsw-alias-bg-multi-select': '#07190d',
+      '--dsw-alias-bg-overlay': '#12351f',
+      '--dsw-alias-bg-skeleton': 'rgba(141, 255, 171, 0.08)',
+      '--dsw-alias-border-inverted': 'rgba(141, 255, 171, 0.06)',
+      '--dsw-alias-border-inverted2': 'rgba(141, 255, 171, 0.08)',
+      '--dsw-alias-border-l1': 'rgba(87, 201, 124, 0.14)',
+      '--dsw-alias-border-l2': 'rgba(87, 201, 124, 0.22)',
+      '--dsw-alias-border-l2-darkmode-thin': 'rgba(87, 201, 124, 0.14)',
+      '--dsw-alias-border-l3': 'rgba(87, 201, 124, 0.3)',
+      '--dsw-alias-border-l4': 'rgba(87, 201, 124, 0.38)',
+      '--dsw-alias-brand-primary': PHOSPHOR_TEXT,
+      '--dsw-alias-brand-primary-invert': '#04120a',
+      '--dsw-alias-brand-primary-new-colorprimary-new-color': PHOSPHOR_GREEN,
+      '--dsw-alias-brand-text': PHOSPHOR_TEXT,
+      '--dsw-alias-button-contrast-fill': '#04120a',
+      '--dsw-alias-button-elevated-fill': '#12351f',
+      '--dsw-alias-button-floating-fill': '#0a2113',
+      '--dsw-alias-button-floating-hover': '#0d2918',
+      '--dsw-alias-button-ghost-active-border': '#3a9b5c',
+      '--dsw-alias-button-ghost-active-fill': '#12351f',
+      '--dsw-alias-button-ghost-active-hover': '#0d2918',
+      '--dsw-alias-button-info-fill': PHOSPHOR_GREEN,
+      '--dsw-alias-button-info-hover': '#57c97c',
+      '--dsw-alias-button-primary-dimmed': '#12351f',
+      '--dsw-alias-button-primary-fill': PHOSPHOR_GREEN,
+      '--dsw-alias-button-primary-hover': '#7dffa3',
+      '--dsw-alias-button-tool-bar-fill': 'rgba(37, 107, 63, 0.5)',
+      '--dsw-alias-button-tool-bar-fill-invisible': 'rgba(4, 18, 10, 0.36)',
+      '--dsw-alias-button-tool-bar-hover': 'rgba(37, 107, 63, 0.6)',
+      '--dsw-alias-interactive-bg-active': 'rgba(141, 255, 171, 0.14)',
+      '--dsw-alias-interactive-bg-hover': 'rgba(141, 255, 171, 0.08)',
+      '--dsw-alias-interactive-bg-hover-accent': 'rgba(141, 255, 171, 0.22)',
+      '--dsw-alias-interactive-bg-hover-danger': 'rgba(255, 107, 94, 0.15)',
+      '--dsw-alias-interactive-bg-hover-solid': '#0d2918',
+      '--dsw-alias-label-caption': '#3a9b5c',
+      '--dsw-alias-label-dimmed': '#256b3f',
+      '--dsw-alias-label-primary': PHOSPHOR_TEXT,
+      '--dsw-alias-label-primary-bluish': PHOSPHOR_TEXT,
+      '--dsw-alias-label-primary-dimmed': '#57c97c',
+      '--dsw-alias-label-primary-foreground': '#04120a',
+      '--dsw-alias-label-primary-inverted': '#04120a',
+      '--dsw-alias-label-secondary': '#57c97c',
+      '--dsw-alias-label-tertiary': '#3a9b5c',
+      '--dsw-alias-markdown-citation': '#0d2918',
+      '--dsw-alias-markdown-code-block': '#06150c',
+      '--dsw-alias-markdown-code-block-banner': '#07190d',
+      '--dsw-alias-markdown-code-segment-selected': '#0d2918',
+      '--dsw-alias-markdown-code-segment-unselected': '#06150c',
+      '--dsw-alias-markdown-inline-code': '#0d2918',
+      '--dsw-alias-markdown-placeholder': '#12351f',
+      '--dsw-alias-markdown-tag': '#0d2918',
+      '--dsw-alias-scrollbar-bg-l1': '#12351f',
+      '--dsw-alias-scrollbar-bg-l2': '#1a4a2c',
+      '--dsw-alias-scrollbar-hover-l1': '#1a4a2c',
+      '--dsw-alias-scrollbar-hover-l2': '#256b3f',
+      '--dsw-alias-state-business-primary': PHOSPHOR_GREEN,
+      '--dsw-alias-state-business-tertiary': '#0d2918',
+      '--dsw-alias-state-error-primary': FALLOUT_RED,
+      '--dsw-alias-state-error-secondary': FALLOUT_RED,
+      '--dsw-alias-state-success-primary': PHOSPHOR_GREEN,
+      '--dsw-alias-state-success-secondary': '#57c97c',
+      '--dsw-alias-state-success-tertiary': '#0d2918',
+      '--dsw-alias-state-warn-label': FALLOUT_AMBER,
+      '--dsw-alias-state-warn-primary': FALLOUT_AMBER,
+      '--dsw-alias-state-warn-secondary': FALLOUT_AMBER,
+      '--dsw-alias-state-warn-tertiary': '#1f1806',
+      '--dsw-alias-toast-bg': '#12351f',
+      '--dsw-alias-tooltip-bg': '#0d2918',
+      '--dsw-specific-bubble': '#07190d',
+      '--dsw-specific-bubble-highlight': '#0d2918',
+      '--dsw-specific-input-major': '#07190d',
+      '--dsw-specific-login-input': '#0a2113',
+      '--dsw-specific-menu': '#0d2918',
+      '--dsw-specific-selector': '#0a2113',
+      '--dsw-specific-sidebar-fill': '#06150c',
+      '--dsw-specific-sidebar-nav-item-active': '#12351f',
+      '--dsw-specific-sidebar-nav-item-active-accent': '#0d2918',
+      '--dsw-specific-sidebar-nav-item-hover': '#0a2113',
+      '--dsw-specific-tip': '#12351f',
+    })
 
-/** Pip-Boy CRT chrome sheet, extracted from the built-in theme's styles/fallout.css. */
-const FALLOUT_CSS = `
+    /** Pip-Boy CRT chrome sheet, extracted from the built-in theme's styles/fallout.css. */
+    const FALLOUT_CSS = `
 body[data-ds-theme='fallout'] {
   --dsw-font-family: 'SF Mono', 'JetBrains Mono', 'Fira Code', Consolas,
     'Liberation Mono', Menlo, Courier, 'PingFang SC', 'Microsoft YaHei', monospace;
@@ -312,8 +318,8 @@ body[data-ds-theme='fallout'] [role='dialog'] {
 }
 `
 
-/** Fallout syntax-highlight palette, extracted from the built-in theme's styles/shiki.css. */
-const SHIKI_CSS = `
+    /** Fallout syntax-highlight palette, extracted from the built-in theme's styles/shiki.css. */
+    const SHIKI_CSS = `
 body[data-ds-theme='fallout'] {
   --shiki-token-constant: #6fe3a1;
   --shiki-token-string: #a3ffbe;
@@ -327,55 +333,59 @@ body[data-ds-theme='fallout'] {
 }
 `
 
-export const name = 'dsh-theme-fallout'
+    exports.name = 'dsh-theme-fallout'
 
-/**
- * Hard dependency: the theme registry, provided by the host's
- * @deepseek-ai/dsh-client-ui-theme package (every web profile ships it).
- */
-export const inject = ['theme']
+    /**
+     * Hard dependency: the theme registry, provided by the host's
+     * @deepseek-ai/dsh-client-ui-theme package (every web profile ships it).
+     */
+    exports.inject = ['theme']
 
-/**
- * Insert a plugin-owned stylesheet. Prefers the `styles` builtin when the
- * environment provides it (dynamic in-session loading); otherwise falls back
- * to a plain <style> element tagged with the plugin name — the client module
- * system recognizes and inventories data-plugin-tagged styles.
- * @param css - stylesheet text.
- * @returns disposer removing exactly this sheet.
- */
-function injectStyle(css) {
-  if (typeof styles !== 'undefined' && typeof styles.insert === 'function') {
-    return styles.insert(css)
-  }
-  const style = document.createElement('style')
-  style.setAttribute('data-plugin', name)
-  style.textContent = css
-  document.head.append(style)
-  return () => { style.remove() }
-}
-
-/**
- * Mount the Fallout theme.
- * @param ctx - client cordis context.
- */
-export function apply(ctx) {
-  ctx.effect(() => {
-    const disposers = []
-    const alreadyRegistered = ctx.theme.getTheme().themes.some(theme => theme.id === 'fallout')
-    if (!alreadyRegistered) {
-      disposers.push(ctx.theme.register({ id: 'fallout', colorScheme: 'dark', tokens: FALLOUT_TOKENS }))
-    }
-    disposers.push(injectStyle(FALLOUT_CSS))
-    disposers.push(injectStyle(SHIKI_CSS))
-    const previousPreference = ctx.theme.getTheme().preference
-    ctx.theme.setTheme('fallout')
-    return () => {
-      for (const dispose of disposers) dispose()
-      // Restore the pre-mount preference only when the theme is still active;
-      // a manual switch away while the plugin is mounted is left alone.
-      if (ctx.theme.getTheme().preference === 'fallout') {
-        ctx.theme.setTheme(previousPreference)
+    /**
+     * Insert a plugin-owned stylesheet. Prefers the `styles` builtin when the
+     * environment provides it; otherwise falls back to a plain <style> element
+     * tagged with the plugin name — the client module system recognizes and
+     * inventories data-plugin-tagged styles.
+     * @param css - stylesheet text.
+     * @returns disposer removing exactly this sheet.
+     */
+    function injectStyle(css) {
+      if (typeof styles !== 'undefined' && typeof styles.insert === 'function') {
+        return styles.insert(css)
       }
+      const style = document.createElement('style')
+      style.setAttribute('data-plugin', exports.name)
+      style.textContent = css
+      document.head.append(style)
+      return () => { style.remove() }
     }
-  }, 'dsh-theme-fallout: theme registration, sheets, and activation')
-}
+
+    /**
+     * Mount the Fallout theme.
+     * @param ctx - client cordis context.
+     */
+    exports.apply = function apply(ctx) {
+      ctx.effect(() => {
+        const disposers = []
+        const alreadyRegistered = ctx.theme.getTheme().themes.some(theme => theme.id === 'fallout')
+        if (!alreadyRegistered) {
+          disposers.push(ctx.theme.register({ id: 'fallout', colorScheme: 'dark', tokens: FALLOUT_TOKENS }))
+        }
+        disposers.push(injectStyle(FALLOUT_CSS))
+        disposers.push(injectStyle(SHIKI_CSS))
+        const previousPreference = ctx.theme.getTheme().preference
+        ctx.theme.setTheme('fallout')
+        return () => {
+          for (const dispose of disposers) dispose()
+          // Restore the pre-mount preference only when the theme is still active;
+          // a manual switch away while the plugin is mounted is left alone.
+          if (ctx.theme.getTheme().preference === 'fallout') {
+            ctx.theme.setTheme(previousPreference)
+          }
+        }
+      }, 'dsh-theme-fallout: theme registration, sheets, and activation')
+    }
+
+    return module.exports
+  },
+})
