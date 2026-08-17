@@ -1,0 +1,39 @@
+{
+  "name": "dsh-theme-fallout",
+  "version": "0.1.0",
+  "description": "Fallout Pip-Boy CRT theme for the DeepSeek Harness web GUI, shipped as a mountable Cordis client plugin.",
+  "type": "module",
+  "main": "./client.js",
+  "exports": {
+    ".": "./client.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "client.js",
+    "tokens.js",
+    "styles"
+  ],
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-theme"
+      ]
+    }
+  },
+  "license": "MIT",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "cordis",
+    "plugin",
+    "theme",
+    "fallout",
+    "pip-boy"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/heureux831/dsh-theme-fallout.git"
+  }
+}

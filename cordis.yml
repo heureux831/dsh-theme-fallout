@@ -1,0 +1,23 @@
+# Mount the dsh-theme-fallout plugin into a dsh web composition.
+#
+# Apply this file as a patch overlay on top of the web profile:
+#
+#   dsh web --patch ./cordis.yml
+#
+# The bare row resolves through node_modules, so first install the package
+# where the profile resolves dependencies (see the README):
+#
+#   npm i dsh-theme-fallout@github:heureux831/dsh-theme-fallout
+#
+# or clone this repo and `npm link` / symlink it into the profile's
+# node_modules. A patch replaces the targeted row's whole config, so keep
+# every key you own.
+
+- insert:
+    - id: theme-fallout
+      name: dsh-theme-fallout
+      config:
+        # true (default): switch the theme preference to Fallout on mount.
+        # false: only register the theme + chrome sheets; the user then picks
+        # Fallout from the Appearance row (hosts that ship the cube).
+        activateOnMount: true
